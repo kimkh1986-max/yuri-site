@@ -134,7 +134,7 @@ function route(){
   const t=['up','sum','tt','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
-  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>arg==='buy'?viewBuy():viewCard(arg)})[t]();
+  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():viewCard(arg)})[t]();
 }
 function stopPoll(){if(pollT){clearTimeout(pollT);pollT=null}}
 function fail(e){$('#view').innerHTML=`<div class="err" role="alert">${E(e.message)}</div>`}
@@ -305,8 +305,26 @@ const cur2=c=>c==='JPY'?'엔화 결제':c==='KRW'?'원화 결제':c;
 const krwSum=ts=>{if(!ts.some(t=>t.currency==='JPY')||!FX)return null;return ts.reduce((s,t)=>s+(t.currency==='JPY'?Math.round(t.net_amount*FX/10)*10:t.currency==='KRW'?t.net_amount:0),0)};
 const allKrw=ts=>{const v=krwSum(ts);if(v==null)return'';return `<small class="krw">${ts.some(t=>t.currency==='KRW'&&t.net_amount)?'원화로 합치면 ':''}≈ ${v.toLocaleString('ko-KR')}원</small>`};
 const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
-const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 (문자 자동)</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">부탁 구매</button></div>`;
-const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash=b.dataset.k==='buy'?'card/buy':'card');
+const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="sum" aria-pressed="${on==='sum'}">합쳐 보기</button><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 (문자 자동)</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">부탁 구매</button></div>`;
+const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash=b.dataset.k==='card'?'card':'card/'+b.dataset.k);
+async function viewSumAll(){
+  const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
+  let c,b;try{[c,b]=await Promise.all([api('/card?m=all'),api('/purchases')])}catch(e){return fail(e)}
+  FX=c.fx?c.fx.rate:null;const won=n=>Math.round(n).toLocaleString('ko-KR')+'원';
+  const cardKrw=ts=>ts.reduce((s,t)=>s+(t.currency==='KRW'?t.net_amount:t.currency==='JPY'&&FX?Math.round(t.net_amount*FX/10)*10:0),0);
+  const hasJpy=ts=>ts.some(t=>t.currency==='JPY');
+  const bm={};b.months.forEach(m=>bm[m.month]=m.total);
+  const ms=[...new Set([...c.months.map(x=>x.month),...b.months.map(x=>x.month)])].sort().reverse();
+  const cm={};c.months.forEach(x=>cm[x.month]=x.totals);
+  const rows=ms.map(m=>{const ck=cardKrw(cm[m]||[]),bk=bm[m]||0;return {m,ck,bk,all:ck+bk,j:hasJpy(cm[m]||[])}});
+  const tc=rows.reduce((s,r)=>s+r.ck,0),tb=rows.reduce((s,r)=>s+r.bk,0);
+  v.innerHTML=`${cardTabs('sum')}<section class="card"><h2>지출 합쳐 보기<small>카드 + 부탁 구매</small></h2>
+   <div class="tot"><div><span>카드 (문자 자동)</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc)}</strong></div><div><span>부탁 구매</span><strong>${won(tb)}</strong></div>
+   <div class="sum"><span>모두 합치면</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc+tb)}</strong></div></div>
+   <p class="small mut" style="margin:10px 0 0">엔화 카드 결제는 오늘 환율${c.fx?`(100엔 ≈ ${(c.fx.rate*100).toFixed(1)}원)`:''}로 원화로 바꿔 더한 어림값이에요.</p></section>
+   <section class="card"><h2>달마다</h2>${rows.map(r=>`<button class="mrow" data-go="${r.m}"><span>${r.m.slice(0,4)}년 ${+r.m.slice(5)}월</span><span class="a">${r.j?'≈ ':''}${won(r.all)}<small class="krw">카드 ${won(r.ck)}${r.bk?` · 부탁 ${won(r.bk)}`:''}</small></span></button>`).join('')||'<div class="empty">지출 기록이 없어요.</div>'}</section>`;
+  v.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>location.hash='card/'+x.dataset.go);bindCardTabs();
+}
 async function viewBuy(){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let d;try{d=await api('/purchases')}catch(e){return fail(e)}
