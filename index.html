@@ -68,7 +68,8 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .nt time{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;grid-row:1/3}.nt .t{font-size:14.5px;overflow-wrap:anywhere}.nt.hi .t{font-weight:700}.nt .s{font-size:12px;color:var(--mut)}
 .nt .s .pill{margin-right:6px;font-size:11px;padding:1px 7px}.nbody{margin:0 0 10px 54px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.mon b{font-size:17px}.mon button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px}
-.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tot div{background:var(--acc2);border-radius:14px;padding:12px 14px}.tot span{display:block;font-size:12.5px;color:var(--mut)}.tot strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tot div{background:var(--acc2);border-radius:14px;padding:12px 14px}.tot span{display:block;font-size:12.5px;color:var(--mut)}.krw{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0}.tot .krw{font-size:14px;margin-top:2px}
+.tot strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
 .tx time{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.tx .m{overflow-wrap:anywhere;font-size:14px}.tx .a{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
@@ -291,18 +292,20 @@ async function viewNT(){
 /* ---------- 카드지출 ---------- */
 const money=(a,c)=>c==='JPY'?'¥'+Math.abs(a).toLocaleString('ko-KR'):c==='KRW'?Math.abs(a).toLocaleString('ko-KR')+'원':Math.abs(a).toLocaleString('ko-KR')+' '+c;
 const sgn=(a,c)=>(a<0?'−':'')+money(a,c);
+let FX=null;const krw=(a,c)=>c==='JPY'&&FX?`<small class="krw">≈ ${a<0?'−':''}${(Math.round(Math.abs(a)*FX/10)*10).toLocaleString('ko-KR')}원</small>`:'';
 async function viewCard(m){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let d;try{d=await api('/card'+(m?'?m='+encodeURIComponent(m):''))}catch(e){return fail(e)}
+  FX=d.fx?d.fx.rate:null;
   const i=d.months.indexOf(d.month),prev=d.months[i+1],next=d.months[i-1];
   const days=[...new Set(d.items.map(x=>x.date))];
   const [y,mo]=d.month.split('-');
   v.innerHTML=`<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button><b>${y}년 ${+mo}월</b><button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
-  <div class="tot">${d.totals.length?d.totals.map(t=>`<div><span>${t.currency==='JPY'?'엔화 결제':t.currency==='KRW'?'원화 결제':t.currency} · ${t.payments}건${t.cancellations?` · 취소 ${t.cancellations}건`:''}</span><strong>${sgn(t.net_amount,t.currency)}</strong></div>`).join(''):'<div><span>이번 달</span><strong>0</strong></div>'}</div>
-  <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}</p></section>
+  <div class="tot">${d.totals.length?d.totals.map(t=>`<div><span>${t.currency==='JPY'?'엔화 결제':t.currency==='KRW'?'원화 결제':t.currency} · ${t.payments}건${t.cancellations?` · 취소 ${t.cancellations}건`:''}</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join(''):'<div><span>이번 달</span><strong>0</strong></div>'}</div>
+  <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${d.fx?`<br>원화는 오늘 환율(100엔 ≈ ${(d.fx.rate*100).toFixed(1)}원, ${E(d.fx.at)})로 어림한 금액이라 실제 청구액과 다를 수 있어요.`:''}</p></section>
   <section class="card"><h2>날짜별</h2>${days.map(day=>{const xs=d.items.filter(x=>x.date===day),dd=new Date(day+'T12:00:00');
     const sums={};xs.forEach(x=>sums[x.currency]=(sums[x.currency]||0)+x.amount);
-    return `<div class="day"><h3><span>${md2(dd)}</span><span>${Object.entries(sums).map(([c,a])=>sgn(a,c)).join(' · ')}</span></h3>${xs.map(x=>`<div class="tx${x.cancel?' cancel':''}"><time>${E(x.time)}</time><span class="m">${E(x.merchant)}</span><span class="a">${sgn(x.amount,x.currency)}</span></div>`).join('')}</div>`}).join('')||'<div class="empty">이 달에는 결제가 없어요.</div>'}</section>`;
+    return `<div class="day"><h3><span>${md2(dd)}</span><span>${Object.entries(sums).map(([c,a])=>sgn(a,c)).join(' · ')}</span></h3>${xs.map(x=>`<div class="tx${x.cancel?' cancel':''}"><time>${E(x.time)}</time><span class="m">${E(x.merchant)}</span><span class="a">${sgn(x.amount,x.currency)}${krw(x.amount,x.currency)}</span></div>`).join('')}</div>`}).join('')||'<div class="empty">이 달에는 결제가 없어요.</div>'}</section>`;
   v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.m);
 }
 
