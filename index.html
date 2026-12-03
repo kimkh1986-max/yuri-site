@@ -69,6 +69,8 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .nt .s .pill{margin-right:6px;font-size:11px;padding:1px 7px}.nbody{margin:0 0 10px 54px;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere}
 .mon{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}.mon b{font-size:17px}.mon button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:18px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tot div{background:var(--acc2);border-radius:14px;padding:12px 14px}.tot span{display:block;font-size:12.5px;color:var(--mut)}.krw{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0}.tot .krw{font-size:14px;margin-top:2px}
+.msel{font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:inherit;min-height:44px;max-width:60%}
+.mrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit;text-align:left}.mrow:first-of-type{border-top:0}.mrow .a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}.mrow .a .krw{font-weight:500}
 .tot strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
@@ -132,7 +134,7 @@ function route(){
   const t=['up','sum','tt','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
-  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:viewTT,nt:viewNT,card:()=>viewCard(arg)})[t]();
+  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>viewCard(arg)})[t]();
 }
 function stopPoll(){if(pollT){clearTimeout(pollT);pollT=null}}
 function fail(e){$('#view').innerHTML=`<div class="err" role="alert">${E(e.message)}</div>`}
@@ -252,18 +254,24 @@ async function viewLecture(id){
 }
 
 /* ---------- 시간표 ---------- */
-async function viewTT(){
+async function viewTT(term){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
-  let t;try{t=await api('/timetable')}catch(e){return fail(e)}
+  let t;try{t=await api('/timetable'+(term&&term!=='current'?'?t='+encodeURIComponent(term):''))}catch(e){return fail(e)}
+  const tabs=`<div class="chips terms" id="ttc">${(t.terms||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
+  const bindT=()=>v.querySelectorAll('#ttc [data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t==='current'?'tt':'tt/'+b.dataset.t);
+  if(t.courses){v.innerHTML=`${tabs}<section class="card"><h2>${E(t.name)}<small>들은 과목 ${t.courses.length}개</small></h2>
+    ${t.courses.length?`<ul class="list">${t.courses.map(c=>`<li><span><b>${E(c.ja)}</b> <span class="mut small">${E(c.teacher)}${c.credits?` · ${E(c.credits)}학점`:''}</span></span></li>`).join('')}</ul>`:'<div class="empty">이 학기 과목 기록이 없어요.</div>'}
+    <p class="small mut" style="margin:10px 0 0">지난 학기는 요일·교시 기록이 남아 있지 않아 과목 목록만 보여요.</p></section>`;bindT();return}
   const per=Object.keys(t.periods).map(Number),cell={};t.cells.forEach(c=>cell[c.day+'-'+c.period]=c);
   const nowP=per.find(p=>t.now>=t.periods[p][0]&&t.now<=t.periods[p][1]);
   const todays=t.today<5?per.filter(p=>cell[t.today+'-'+p]).map(p=>({p,c:cell[t.today+'-'+p]})):[];
-  v.innerHTML=`<section class="card"><h2>이번 주 시간표<small>${E(t.term.replace(/年度\s*/,' ').replace('秋学期','가을학기').replace('春学期','봄학기'))}</small></h2>
+  v.innerHTML=`${tabs}<section class="card"><h2>이번 주 시간표<small>${E(t.term.replace(/年度\s*/,' ').replace('秋学期','가을학기').replace('春学期','봄학기'))}</small></h2>
   <div class="tt-wrap"><table class="tt"><thead><tr><th></th>${t.days.map((d,i)=>`<th class="${i===t.today?'today':''}">${d.ko}<small>${d.date.slice(5).replace('-','/')}</small></th>`).join('')}</tr></thead><tbody>
   ${per.map(p=>`<tr><th>${p}교시<small>${t.periods[p][0]}<br>${t.periods[p][1]}</small></th>${t.days.map((d,i)=>{const c=cell[i+'-'+p];const cls=(i===t.today?'today ':'')+(c?'':'e')+(i===t.today&&p===nowP&&c?' now':'');
     return c?`<td class="${cls}"><b>${E(c.ko)}</b><small>${E(c.room)}</small></td>`:`<td class="${cls}"></td>`}).join('')}</tr>`).join('')}
   </tbody></table></div></section>
   <section class="card"><h2>오늘 수업<small>${t.today<5?t.days[t.today].ko+'요일':'주말'}</small></h2>${todays.length?`<ul class="list today-list">${todays.map(x=>`<li><span class="ts">${x.p}교시 ${t.periods[x.p][0]}</span><span><b>${E(x.c.ko)}</b> <span class="mut small">${E(x.c.ja)} · ${E(x.c.room)}</span></span></li>`).join('')}</ul>`:'<div class="empty">오늘은 수업이 없어요.</div>'}</section>`;
+  bindT();
 }
 
 /* ---------- 공지 ---------- */
@@ -293,20 +301,30 @@ async function viewNT(){
 const money=(a,c)=>c==='JPY'?'¥'+Math.abs(a).toLocaleString('ko-KR'):c==='KRW'?Math.abs(a).toLocaleString('ko-KR')+'원':Math.abs(a).toLocaleString('ko-KR')+' '+c;
 const sgn=(a,c)=>(a<0?'−':'')+money(a,c);
 let FX=null;const krw=(a,c)=>c==='JPY'&&FX?`<small class="krw">≈ ${a<0?'−':''}${(Math.round(Math.abs(a)*FX/10)*10).toLocaleString('ko-KR')}원</small>`:'';
+const cur2=c=>c==='JPY'?'엔화 결제':c==='KRW'?'원화 결제':c;
+const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
 async function viewCard(m){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let d;try{d=await api('/card'+(m?'?m='+encodeURIComponent(m):''))}catch(e){return fail(e)}
   FX=d.fx?d.fx.rate:null;
+  const fxNote=d.fx?`<br>원화는 오늘 환율(100엔 ≈ ${(d.fx.rate*100).toFixed(1)}원, ${E(d.fx.at)})로 어림한 금액이라 실제 청구액과 다를 수 있어요.`:'';
+  const bindSel=()=>{const s=$('#msel');if(s)s.onchange=()=>location.hash='card/'+s.value};
+  if(d.all){
+    v.innerHTML=`<section class="card"><div class="mon"><b>전체 기간</b>${monSel(d.months.map(x=>x.month),'all')}</div>
+    <div class="tot">${d.totals.map(t=>`<div><span>${cur2(t.currency)} · ${t.payments}건</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join('')}</div>
+    <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · ${d.months.length?`${E(d.months[d.months.length-1].month.replace('-','년 '))}월부터`:''} · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${fxNote}</p></section>
+    <section class="card"><h2>달마다</h2>${d.months.map(x=>`<button class="mrow" data-go="${x.month}"><span>${x.month.slice(0,4)}년 ${+x.month.slice(5)}월</span><span class="a">${x.totals.map(t=>`${sgn(t.net_amount,t.currency)}${krw(t.net_amount,t.currency)}`).join('')}</span></button>`).join('')}</section>`;
+    v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.go);bindSel();return}
   const i=d.months.indexOf(d.month),prev=d.months[i+1],next=d.months[i-1];
   const days=[...new Set(d.items.map(x=>x.date))];
   const [y,mo]=d.month.split('-');
-  v.innerHTML=`<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button><b>${y}년 ${+mo}월</b><button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
+  v.innerHTML=`<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button>${monSel(d.months,d.month)}<button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
   <div class="tot">${d.totals.length?d.totals.map(t=>`<div><span>${t.currency==='JPY'?'엔화 결제':t.currency==='KRW'?'원화 결제':t.currency} · ${t.payments}건${t.cancellations?` · 취소 ${t.cancellations}건`:''}</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join(''):'<div><span>이번 달</span><strong>0</strong></div>'}</div>
-  <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${d.fx?`<br>원화는 오늘 환율(100엔 ≈ ${(d.fx.rate*100).toFixed(1)}원, ${E(d.fx.at)})로 어림한 금액이라 실제 청구액과 다를 수 있어요.`:''}</p></section>
+  <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${fxNote}</p></section>
   <section class="card"><h2>날짜별</h2>${days.map(day=>{const xs=d.items.filter(x=>x.date===day),dd=new Date(day+'T12:00:00');
     const sums={};xs.forEach(x=>sums[x.currency]=(sums[x.currency]||0)+x.amount);
     return `<div class="day"><h3><span>${md2(dd)}</span><span>${Object.entries(sums).map(([c,a])=>sgn(a,c)).join(' · ')}</span></h3>${xs.map(x=>`<div class="tx${x.cancel?' cancel':''}"><time>${E(x.time)}</time><span class="m">${E(x.merchant)}</span><span class="a">${sgn(x.amount,x.currency)}${krw(x.amount,x.currency)}</span></div>`).join('')}</div>`}).join('')||'<div class="empty">이 달에는 결제가 없어요.</div>'}</section>`;
-  v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.m);
+  v.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.m);bindSel();
 }
 
 tok=getTok();if(tok)start();else showLogin();
