@@ -307,6 +307,14 @@ const allKrw=ts=>{const v=krwSum(ts);if(v==null)return'';return `<small class="k
 const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
 const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="sum" aria-pressed="${on==='sum'}">합쳐 보기</button><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 (문자 자동)</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">부탁 구매</button></div>`;
 const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash=b.dataset.k==='card'?'card':'card/'+b.dataset.k);
+/* 12-04: 카드 쓴 돈 = 엑셀 월 청구액(원화, 정확) + 청구액이 아직 없는 달은 문자 기준 어림(≈) */
+function cardDebt(cAll,pb){
+  const billed={};(pb.card_bills||[]).forEach(b=>billed[b.month]=(billed[b.month]||0)+b.amount);
+  const toK=ts=>ts.reduce((s,t)=>s+(t.currency==='KRW'?t.net_amount:t.currency==='JPY'&&FX?Math.round(t.net_amount*FX/10)*10:0),0);
+  const est=(cAll.months||[]).filter(m=>!(m.month in billed)).map(m=>({month:m.month,amount:toK(m.totals),jpy:m.totals.some(t=>t.currency==='JPY')}));
+  const bill=Object.values(billed).reduce((a,b)=>a+b,0),estSum=est.reduce((a,b)=>a+b.amount,0);
+  return {billed,bill,est,estSum,spent:bill+estSum,approx:est.some(e=>e.jpy),repaid:pb.repaid_card||0,left:bill+estSum-(pb.repaid_card||0)};
+}
 async function viewSumAll(){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let c,b;try{[c,b]=await Promise.all([api('/card?m=all'),api('/purchases')])}catch(e){return fail(e)}
@@ -317,14 +325,15 @@ async function viewSumAll(){
   const ms=[...new Set([...c.months.map(x=>x.month),...b.months.map(x=>x.month)])].sort().reverse();
   const cm={};c.months.forEach(x=>cm[x.month]=x.totals);
   const rows=ms.map(m=>{const ck=cardKrw(cm[m]||[]),bk=bm[m]||0;return {m,ck,bk,all:ck+bk,j:hasJpy(cm[m]||[])}});
-  const tc=rows.reduce((s,r)=>s+r.ck,0),tb=rows.reduce((s,r)=>s+r.bk,0);
+  const CD=cardDebt(c,b);rows.forEach(r=>{if(r.m in CD.billed){r.ck=CD.billed[r.m];r.all=r.ck+r.bk;r.j=false}});
+  const tc=CD.spent,tb=rows.reduce((s,r)=>s+r.bk,0);
   v.innerHTML=`${cardTabs('sum')}<section class="card"><h2>지출 합쳐 보기<small>카드 + 부탁 구매</small></h2>
-   <div class="tot"><div><span>카드 (문자 자동)</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc)}</strong><small class="krw">갚은 돈 ${won(b.repaid_card||0)} · 남은 ${hasJpy(c.totals)?'≈ ':''}${won(tc-(b.repaid_card||0))}</small></div>
+   <div class="tot"><div><span>카드</span><strong>${CD.approx?'≈ ':''}${won(tc)}</strong><small class="krw">갚은 돈 ${won(CD.repaid)} · 남은 ${CD.approx?'≈ ':''}${won(CD.left)}</small></div>
    <div><span>부탁 구매</span><strong>${won(tb)}</strong><small class="krw">갚은 돈 ${won(b.repaid||0)} · 남은 ${won(tb-(b.repaid||0))}</small></div>
-   <div class="sum"><span>남은 돈 모두 (카드 남은 + 부탁 구매 남은)</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc-(b.repaid_card||0)+tb-(b.repaid||0))}</strong></div></div>
+   <div class="sum"><span>남은 돈 모두 (카드 남은 + 부탁 구매 남은)</span><strong>${CD.approx?'≈ ':''}${won(CD.left+tb-(b.repaid||0))}</strong></div></div>
 
-   <p class="small mut" style="margin:10px 0 0">엔화 카드 결제는 오늘 환율${c.fx?`(100엔 ≈ ${(c.fx.rate*100).toFixed(1)}원)`:''}로 원화로 바꿔 더한 어림값이에요. 카드와 부탁 구매는 따로 갚아서, 각각 갚은 돈을 뺀 남은 돈을 보여 줘요.${!(b.repaid_card)?' 카드 갚은 기록은 아직 없어요.':''}</p></section>
-   <section class="card"><h2>달마다</h2>${rows.map(r=>`<button class="mrow" data-go="${r.m}"><span>${r.m.slice(0,4)}년 ${+r.m.slice(5)}월</span><span class="a">${r.j?'≈ ':''}${won(r.all)}<small class="krw">카드 ${won(r.ck)}${r.bk?` · 부탁 ${won(r.bk)}`:''}</small></span></button>`).join('')||'<div class="empty">지출 기록이 없어요.</div>'}</section>`;
+   <p class="small mut" style="margin:10px 0 0">카드는 달마다 실제 청구된 원화 금액 기준이에요${CD.est.length?`. 청구 금액이 아직 없는 ${CD.est.map(e=>+e.month.slice(5)+'월').join('·')}은 결제 문자로 어림했어요(엔화는 오늘 환율${c.fx?` 100엔 ≈ ${(c.fx.rate*100).toFixed(1)}원`:''})`:''}. 카드와 부탁 구매는 따로 갚아서, 각각 갚은 돈을 뺀 남은 돈을 보여 줘요.</p></section>
+   <section class="card"><h2>달마다</h2>${rows.map(r=>`<button class="mrow" data-go="${r.m}"><span>${r.m.slice(0,4)}년 ${+r.m.slice(5)}월</span><span class="a">${r.j?'≈ ':''}${won(r.all)}<small class="krw">카드${r.m in CD.billed?' (청구)':' (문자 어림)'} ${won(r.ck)}${r.bk?` · 부탁 ${won(r.bk)}`:''}</small></span></button>`).join('')||'<div class="empty">지출 기록이 없어요.</div>'}</section>`;
   v.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>location.hash='card/'+x.dataset.go);bindCardTabs();
 }
 async function viewBuy(){
@@ -348,11 +357,11 @@ async function viewCard(m){
   if(d.all){
     let pb={repaid_card:0,repays:[]};try{pb=await api('/purchases')}catch(e){}
     const crep=(pb.repays||[]).filter(x=>x.target==='card'),wonK=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR')+'원';
-    const cspent=d.totals.reduce((s,t)=>s+(t.currency==='KRW'?t.net_amount:t.currency==='JPY'&&FX?Math.round(t.net_amount*FX/10)*10:0),0),cj=d.totals.some(t=>t.currency==='JPY');
+    const CD=cardDebt(d,pb);
     v.innerHTML=`${cardTabs('card')}<section class="card"><div class="mon"><b>전체 기간</b>${monSel(d.months.map(x=>x.month),'all')}</div>
     <div class="tot">${d.totals.map(t=>`<div><span>${cur2(t.currency)} · ${t.payments}건</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join('')}${krwSum(d.totals)!=null&&d.totals.length>1?`<div class="sum"><span>모두 원화로 합치면</span><strong>≈ ${krwSum(d.totals).toLocaleString('ko-KR')}원</strong></div>`:''}</div>
     <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · ${d.months.length?`${E(d.months[d.months.length-1].month.replace('-','년 '))}월부터`:''} · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${fxNote}</p></section>
-    <section class="card"><h2>카드 갚은 돈</h2><div class="tot"><div><span>갚은 돈</span><strong>${wonK(pb.repaid_card||0)}</strong></div><div><span>남은 돈</span><strong>${cj?'≈ ':''}${wonK(cspent-(pb.repaid_card||0))}</strong></div></div>
+    <section class="card"><h2>카드 빌린 돈·갚은 돈</h2><div class="tot"><div><span>쓴 돈 (청구 기준)</span><strong>${CD.approx?'≈ ':''}${wonK(CD.spent)}</strong></div><div><span>갚은 돈</span><strong>${wonK(CD.repaid)}</strong></div><div class="sum"><span>남은 돈</span><strong>${CD.approx?'≈ ':''}${wonK(CD.left)}</strong></div></div><p class="small mut" style="margin:8px 0 0">달마다 실제 청구된 원화 금액 기준${CD.est.length?` · ${CD.est.map(e=>+e.month.slice(5)+'월').join('·')}은 청구 금액이 아직 없어 문자 기준 어림`:''}</p>
     ${crep.length?crep.map(x=>`<div class="tx"><time>${x.date.slice(2).replace(/-/g,'/')}</time><span class="m">${E(x.item)}</span><span class="a">${wonK(x.amount)}</span></div>`).join(''):'<p class="small mut" style="margin:10px 0 0">카드 갚은 기록이 아직 없어요.</p>'}</section>
     <section class="card"><h2>달마다</h2>${d.months.map(x=>`<button class="mrow" data-go="${x.month}"><span>${x.month.slice(0,4)}년 ${+x.month.slice(5)}월</span><span class="a">${x.totals.map(t=>sgn(t.net_amount,t.currency)).join(' · ')}${allKrw(x.totals)}</span></button>`).join('')}</section>`;
     v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.go);bindSel();bindCardTabs();return}
