@@ -320,19 +320,22 @@ async function viewSumAll(){
   const tc=rows.reduce((s,r)=>s+r.ck,0),tb=rows.reduce((s,r)=>s+r.bk,0);
   v.innerHTML=`${cardTabs('sum')}<section class="card"><h2>지출 합쳐 보기<small>카드 + 부탁 구매</small></h2>
    <div class="tot"><div><span>카드 (문자 자동)</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc)}</strong></div><div><span>부탁 구매</span><strong>${won(tb)}</strong></div>
-   <div class="sum"><span>모두 합치면</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc+tb)}</strong></div></div>
-   <p class="small mut" style="margin:10px 0 0">엔화 카드 결제는 오늘 환율${c.fx?`(100엔 ≈ ${(c.fx.rate*100).toFixed(1)}원)`:''}로 원화로 바꿔 더한 어림값이에요.</p></section>
+   <div class="sum"><span>쓴 돈 모두 (카드 + 부탁 구매)</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc+tb)}</strong></div>
+   <div><span>갚은 돈</span><strong>${won(b.repaid||0)}</strong></div><div><span>남은 돈</span><strong>${hasJpy(c.totals)?'≈ ':''}${won(tc+tb-(b.repaid||0))}</strong></div></div>
+   <p class="small mut" style="margin:10px 0 0">엔화 카드 결제는 오늘 환율${c.fx?`(100엔 ≈ ${(c.fx.rate*100).toFixed(1)}원)`:''}로 원화로 바꿔 더한 어림값이에요. 카드·부탁 구매 모두 빌려 쓴 돈으로 보고, 갚은 돈을 빼서 남은 돈을 보여 줘요.</p></section>
    <section class="card"><h2>달마다</h2>${rows.map(r=>`<button class="mrow" data-go="${r.m}"><span>${r.m.slice(0,4)}년 ${+r.m.slice(5)}월</span><span class="a">${r.j?'≈ ':''}${won(r.all)}<small class="krw">카드 ${won(r.ck)}${r.bk?` · 부탁 ${won(r.bk)}`:''}</small></span></button>`).join('')||'<div class="empty">지출 기록이 없어요.</div>'}</section>`;
   v.querySelectorAll('[data-go]').forEach(x=>x.onclick=()=>location.hash='card/'+x.dataset.go);bindCardTabs();
 }
 async function viewBuy(){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let d;try{d=await api('/purchases')}catch(e){return fail(e)}
-  const won=n=>Number(n).toLocaleString('ko-KR')+'원';
+  const won=n=>(n<0?'−':'')+Math.abs(Number(n)).toLocaleString('ko-KR')+'원';
   v.innerHTML=`${cardTabs('buy')}<section class="card"><h2>부탁 구매<small>대신 사 준 것 · ${d.count}건</small></h2>
-   <div class="tot"><div><span>전체 합계</span><strong>${won(d.total)}</strong></div>${d.months[0]?`<div><span>${+d.months[0].month.slice(5)}월</span><strong>${won(d.months[0].total)}</strong></div>`:''}</div>
-   <p class="small mut" style="margin:10px 0 0">부탁해서 사 온 물건과 가격이에요. 카드 문자 내역과는 따로예요.</p></section>
-   <section class="card"><h2>달마다</h2>${d.months.map(m=>`<div class="day"><h3><span>${m.month.slice(0,4)}년 ${+m.month.slice(5)}월</span><span>${won(m.total)}</span></h3>${m.items.map(x=>`<div class="tx"><time>${x.date.slice(5).replace('-','/')}</time><span class="m">${E(x.item)}</span><span class="a">${won(x.amount)}</span></div>`).join('')}</div>`).join('')||'<div class="empty">아직 올라온 부탁 구매가 없어요.</div>'}</section>`;
+   <div class="tot"><div><span>부탁 구매 합계</span><strong>${won(d.total)}</strong></div><div><span>갚은 돈</span><strong>${won(d.repaid||0)}</strong></div>
+   <div class="sum"><span>남은 돈 (부탁 구매 − 갚은 돈)</span><strong>${won(d.total-(d.repaid||0))}</strong></div></div>
+   <p class="small mut" style="margin:10px 0 0">부탁해서 사 온 물건과 가격이에요. 취소는 빼기(−)로 적혀 있어요. 카드 문자 내역과는 따로예요.</p></section>
+   ${(d.repays||[]).length?`<section class="card"><h2>갚은 돈</h2>${d.repays.map(x=>`<div class="tx"><time>${x.date.slice(2).replace(/-/g,'/')}</time><span class="m">${E(x.item)}</span><span class="a">${won(x.amount)}</span></div>`).join('')}</section>`:''}
+   <section class="card"><h2>달마다</h2>${d.months.map(m=>`<div class="day"><h3><span>${m.month.slice(0,4)}년 ${+m.month.slice(5)}월</span><span>${won(m.total)}</span></h3>${m.items.map(x=>`<div class="tx${x.amount<0?' cancel':''}"><time>${x.date.slice(5).replace('-','/')}</time><span class="m">${E(x.item)}</span><span class="a">${won(x.amount)}</span></div>`).join('')}</div>`).join('')||'<div class="empty">아직 올라온 부탁 구매가 없어요.</div>'}</section>`;
   bindCardTabs();
 }
 async function viewCard(m){
