@@ -71,7 +71,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tot div{background:var(--acc2);border-radius:14px;padding:12px 14px}.tot span{display:block;font-size:12.5px;color:var(--mut)}.krw{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0}.tot .krw{font-size:14px;margin-top:2px}
 .msel{font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:inherit;min-height:44px;max-width:60%}
 .mrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit;text-align:left}.mrow:first-of-type{border-top:0}.mrow .a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}.mrow .a .krw{font-weight:500}
-.tot strong{font-size:24px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tot .sum{grid-column:1/-1;background:var(--bg)!important}.tot strong{word-break:keep-all;font-size:clamp(19px,6vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
 .tx time{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.tx .m{overflow-wrap:anywhere;font-size:14px}.tx .a{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
@@ -302,6 +302,8 @@ const money=(a,c)=>c==='JPY'?'¥'+Math.abs(a).toLocaleString('ko-KR'):c==='KRW'?
 const sgn=(a,c)=>(a<0?'−':'')+money(a,c);
 let FX=null;const krw=(a,c)=>c==='JPY'&&FX?`<small class="krw">≈ ${a<0?'−':''}${(Math.round(Math.abs(a)*FX/10)*10).toLocaleString('ko-KR')}원</small>`:'';
 const cur2=c=>c==='JPY'?'엔화 결제':c==='KRW'?'원화 결제':c;
+const krwSum=ts=>{if(!ts.some(t=>t.currency==='JPY')||!FX)return null;return ts.reduce((s,t)=>s+(t.currency==='JPY'?Math.round(t.net_amount*FX/10)*10:t.currency==='KRW'?t.net_amount:0),0)};
+const allKrw=ts=>{const v=krwSum(ts);if(v==null)return'';return `<small class="krw">${ts.some(t=>t.currency==='KRW'&&t.net_amount)?'원화로 합치면 ':''}≈ ${v.toLocaleString('ko-KR')}원</small>`};
 const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
 async function viewCard(m){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
@@ -311,15 +313,15 @@ async function viewCard(m){
   const bindSel=()=>{const s=$('#msel');if(s)s.onchange=()=>location.hash='card/'+s.value};
   if(d.all){
     v.innerHTML=`<section class="card"><div class="mon"><b>전체 기간</b>${monSel(d.months.map(x=>x.month),'all')}</div>
-    <div class="tot">${d.totals.map(t=>`<div><span>${cur2(t.currency)} · ${t.payments}건</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join('')}</div>
+    <div class="tot">${d.totals.map(t=>`<div><span>${cur2(t.currency)} · ${t.payments}건</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join('')}${krwSum(d.totals)!=null&&d.totals.length>1?`<div class="sum"><span>모두 원화로 합치면</span><strong>≈ ${krwSum(d.totals).toLocaleString('ko-KR')}원</strong></div>`:''}</div>
     <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · ${d.months.length?`${E(d.months[d.months.length-1].month.replace('-','년 '))}월부터`:''} · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${fxNote}</p></section>
-    <section class="card"><h2>달마다</h2>${d.months.map(x=>`<button class="mrow" data-go="${x.month}"><span>${x.month.slice(0,4)}년 ${+x.month.slice(5)}월</span><span class="a">${x.totals.map(t=>`${sgn(t.net_amount,t.currency)}${krw(t.net_amount,t.currency)}`).join('')}</span></button>`).join('')}</section>`;
+    <section class="card"><h2>달마다</h2>${d.months.map(x=>`<button class="mrow" data-go="${x.month}"><span>${x.month.slice(0,4)}년 ${+x.month.slice(5)}월</span><span class="a">${x.totals.map(t=>sgn(t.net_amount,t.currency)).join(' · ')}${allKrw(x.totals)}</span></button>`).join('')}</section>`;
     v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.go);bindSel();return}
   const i=d.months.indexOf(d.month),prev=d.months[i+1],next=d.months[i-1];
   const days=[...new Set(d.items.map(x=>x.date))];
   const [y,mo]=d.month.split('-');
   v.innerHTML=`<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button>${monSel(d.months,d.month)}<button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
-  <div class="tot">${d.totals.length?d.totals.map(t=>`<div><span>${t.currency==='JPY'?'엔화 결제':t.currency==='KRW'?'원화 결제':t.currency} · ${t.payments}건${t.cancellations?` · 취소 ${t.cancellations}건`:''}</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join(''):'<div><span>이번 달</span><strong>0</strong></div>'}</div>
+  <div class="tot">${d.totals.length?d.totals.map(t=>`<div><span>${t.currency==='JPY'?'엔화 결제':t.currency==='KRW'?'원화 결제':t.currency} · ${t.payments}건${t.cancellations?` · 취소 ${t.cancellations}건`:''}</span><strong>${sgn(t.net_amount,t.currency)}</strong>${krw(t.net_amount,t.currency)}</div>`).join('')+(krwSum(d.totals)!=null&&d.totals.length>1?`<div class="sum"><span>모두 원화로 합치면</span><strong>≈ ${krwSum(d.totals).toLocaleString('ko-KR')}원</strong></div>`:''):'<div><span>이번 달</span><strong>0</strong></div>'}</div>
   <p class="small mut" style="margin:10px 0 0">하나카드 결제 문자 기준 · 취소는 빼고 합친 금액${d.synced?` · ${E(dt(d.synced))} 반영`:''}${fxNote}</p></section>
   <section class="card"><h2>날짜별</h2>${days.map(day=>{const xs=d.items.filter(x=>x.date===day),dd=new Date(day+'T12:00:00');
     const sums={};xs.forEach(x=>sums[x.currency]=(sums[x.currency]||0)+x.amount);
