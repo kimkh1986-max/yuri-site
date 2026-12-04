@@ -54,11 +54,11 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .md .tw{overflow-x:auto;margin:8px 0}.md table{border-collapse:collapse;font-size:13.5px;min-width:100%}.md th,.md td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}.md th{background:var(--bg)}
 .ts{font-variant-numeric:tabular-nums;color:var(--acc);font-weight:650;font-size:12.5px}
 .tr li{display:grid;grid-template-columns:52px 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.tr li:first-child{border-top:0}
-.tt-wrap{overflow-x:auto;margin:0 -4px}.tt{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:340px}
+.tt-wrap{overflow-x:auto;margin:0 -8px}.tt{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;min-width:0}
 .tt th{font-size:12px;color:var(--mut);font-weight:600;padding:4px 0}.tt thead th small{display:block;font-weight:400;font-size:10.5px}.tt thead th.today{color:var(--acc);font-weight:800}
-.tt tbody th{width:44px;text-align:left;font-size:12px}.tt tbody th small{display:block;font-weight:400;font-size:10px;line-height:1.25}
-.tt td{border-radius:9px;padding:5px;vertical-align:top;font-size:11.5px;height:62px;background:var(--acc2);line-height:1.3;overflow-wrap:anywhere}
-.tt td b{display:block;font-size:12px;font-weight:650}.tt td small{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
+.tt tbody th{width:34px;text-align:left;font-size:12px}.tt tbody th small{display:block;font-weight:400;font-size:10px;line-height:1.25}
+.tt td{border-radius:8px;padding:4px 3px;vertical-align:top;font-size:11px;height:62px;background:var(--acc2);line-height:1.3;overflow-wrap:anywhere}
+.tt td b{display:block;font-size:11px;word-break:keep-all;font-weight:650}.tt td small{display:block;font-size:10.5px;color:var(--mut);margin-top:2px}
 .tt td.e{background:transparent;border:1px dashed var(--line)}.tt td.today:not(.e){background:var(--acc);color:#fff}.tt td.today:not(.e) small{color:#fffc}
 :root[data-theme=dark] .tt td.today:not(.e){color:#1d1427}:root[data-theme=dark] .tt td.today:not(.e) small{color:#1d1427cc}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tt td.today:not(.e){color:#1d1427}:root:not([data-theme=light]) .tt td.today:not(.e) small{color:#1d1427cc}}
@@ -76,6 +76,10 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .cd{display:flex;flex-direction:column;align-items:stretch;min-height:58px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:3px 2px;font:inherit;color:inherit;text-align:right;gap:1px;overflow:hidden}.cd.e{border:0;background:none}
 .cd .n{font-size:11.5px;text-align:left;padding-left:2px;font-weight:600}.cd .c1,.cd .c2{font-size:9.5px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}.cd .c1{color:var(--acc);font-weight:650}.cd .c2{color:#d97706;font-weight:650}
 .cd.td{border-color:var(--acc)}.cd.sel{background:var(--acc2);border-color:var(--acc)}.cd.has{background:color-mix(in srgb,var(--acc2) 45%,var(--card))}
+.cbar{display:flex;height:9px;border-radius:99px;background:var(--bg);overflow:hidden;margin:8px 0 2px}.cbar i{background:var(--acc)}.cbar b{background:color-mix(in srgb,var(--acc) 35%,var(--bg))}
+.lg1,.lg2{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}.lg1{background:var(--acc)}.lg2{background:color-mix(in srgb,var(--acc) 35%,var(--bg));margin-left:4px}
+.crow{padding:10px 0;border-top:1px solid var(--line)}.crow:first-of-type{border-top:0}.crow .ch{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:14.5px}.crow .ch span:last-child{font-variant-numeric:tabular-nums}
+.crow small{font-size:12px;color:var(--mut)}.crow.sub{padding-left:14px}.crow.sub .ch{font-weight:500;font-size:13.5px}.crow.sub .cbar{height:6px}
 .tot strong{word-break:keep-all;font-size:clamp(19px,6vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
@@ -262,8 +266,20 @@ async function viewLecture(id){
 async function viewTT(term){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let t;try{t=await api('/timetable'+(term&&term!=='current'?'?t='+encodeURIComponent(term):''))}catch(e){return fail(e)}
+  if(t.key==='credits')t.terms=t.terms_nav;
   const tabs=`<div class="chips terms" id="ttc">${(t.terms||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
   const bindT=()=>v.querySelectorAll('#ttc [data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t==='current'?'tt':'tt/'+b.dataset.t);
+  if(t.key==='credits'){
+    const f=n=>n==null?'-':(+n%1?(+n).toFixed(1):String(+n));const pct=Math.round((t.earned||0)/(t.required||1)*100),pip=Math.round(((t.earned||0)+(t.in_progress||0))/(t.required||1)*100);
+    const bar=(e,i,r)=>`<div class="cbar"><i style="width:${Math.min(100,e/(r||1)*100)}%"></i><b style="width:${Math.min(100-Math.min(100,e/(r||1)*100),i/(r||1)*100)}%"></b></div>`;
+    const tops=t.categories.filter(c=>!c.parent),kids=p=>t.categories.filter(c=>c.parent===p);
+    const row=(c,sub)=>`<div class="crow${sub?' sub':''}"><div class="ch"><span>${E(c.ko)}</span><span>${c.required!=null?`${f(c.earned)}${c.in_progress?`+${f(c.in_progress)}`:''} / ${f(c.required)}`:`${f(c.earned)}${c.in_progress?`+${f(c.in_progress)}`:''}`}</span></div>${c.required!=null?bar(c.earned,c.in_progress,c.required):''}${c.required!=null?`<small>${c.left_after>0?`이번 학기 다 따도 <b>${f(c.left_after)}학점</b> 남음`:c.left>0?'이번 학기 다 따면 채워짐':'다 채움 ✓'}</small>`:''}</div>`;
+    v.innerHTML=`${tabs}<section class="card"><h2>학점 관리<small>${t.as_of?E(dt(t.as_of))+' 기준':''}</small></h2>
+     <div class="tot"><div><span>졸업까지 필요</span><strong>${f(t.required)}학점</strong></div><div><span>이수</span><strong>${f(t.earned)}학점</strong></div><div><span>이번 학기 듣는 중</span><strong>${f(t.in_progress)}학점</strong></div><div><span>이번 학기 다 따면 남는 학점</span><strong>${f(t.left_after)}학점</strong></div></div>
+     ${bar(t.earned||0,t.in_progress||0,t.required)}<p class="small mut" style="margin:6px 0 0"><span class="lg1"></span>이수 ${pct}% · <span class="lg2"></span>이번 학기까지 ${pip}%</p></section>
+     <section class="card"><h2>구분별<small>이수+듣는 중 / 필요</small></h2>${tops.map(c=>row(c,false)+kids(c.key).map(k=>row(k,true)).join('')).join('')}</section>
+     <section class="card"><h2>학기별 이수 학점</h2>${t.terms.map(x=>`<div class="tx"><time></time><span class="m">${E(x.name)}</span><span class="a">${f(x.earned)}학점</span></div>`).join('')}<div class="tx"><time></time><span class="m"><b>${E((t.terms_nav||[])[0]?.name||'이번 학기')} (듣는 중)</b></span><span class="a">${f(t.in_progress)}학점</span></div>
+     <p class="small mut" style="margin:10px 0 0">성적은 넣지 않았어요. 학교 이캠퍼스 학점 표 기준이고 매일 저녁 새로 읽어요.</p></section>`;bindT();return}
   if(t.courses){v.innerHTML=`${tabs}<section class="card"><h2>${E(t.name)}<small>들은 과목 ${t.courses.length}개</small></h2>
     ${t.courses.length?`<ul class="list">${t.courses.map(c=>`<li><span><b>${E(c.ja)}</b> <span class="mut small">${E(c.teacher)}${c.credits?` · ${E(c.credits)}학점`:''}</span></span></li>`).join('')}</ul>`:'<div class="empty">이 학기 과목 기록이 없어요.</div>'}
     <p class="small mut" style="margin:10px 0 0">지난 학기는 요일·교시 기록이 남아 있지 않아 과목 목록만 보여요.</p></section>`;bindT();return}
