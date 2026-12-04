@@ -74,7 +74,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .tot .sum{grid-column:1/-1;background:var(--bg)!important}.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 10px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}.d1,.cd .c1{--k:var(--acc)}.leg .d1{background:var(--acc)}.leg .d2{background:#d97706}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cal .wd{text-align:center;font-size:11.5px;color:var(--mut);padding:2px 0}.cal .su{color:#d14343}.cal .sa{color:#3b6fd1}
 .cd{display:flex;flex-direction:column;align-items:stretch;min-height:58px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:3px 2px;font:inherit;color:inherit;text-align:right;gap:1px;overflow:hidden}.cd.e{border:0;background:none}
-.cd .n{font-size:11.5px;text-align:left;padding-left:2px;font-weight:600}.cd .c1,.cd .c2{font-size:9.5px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}.cd .c1{color:var(--acc);font-weight:650}.cd .c2{color:#d97706;font-weight:650}
+.cd .n{font-size:11.5px;text-align:left;padding-left:2px;font-weight:600}.cd .c1,.cd .c2{font-size:9.5px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}.cd .c1{color:var(--acc);font-weight:650}.cd .c2{color:#d97706;font-weight:650}.cd .c3{color:#2f7d4f;font-weight:700}.leg .d3{background:#2f7d4f}.tx .rp{color:#2f7d4f}
 .cd.td{border-color:var(--acc)}.cd.sel{background:var(--acc2);border-color:var(--acc)}.cd.has{background:color-mix(in srgb,var(--acc2) 45%,var(--card))}
 .cbar{display:flex;height:9px;border-radius:99px;background:var(--bg);overflow:hidden;margin:8px 0 2px}.cbar i{background:var(--acc)}.cbar b{background:color-mix(in srgb,var(--acc) 35%,var(--bg))}
 .lg1,.lg2{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}.lg1{background:var(--acc)}.lg2{background:color-mix(in srgb,var(--acc) 35%,var(--bg));margin-left:4px}
@@ -353,24 +353,26 @@ async function viewCal(m){
   const mon=c.month,[y,mo]=mon.split('-').map(Number),days=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay();
   const wonS=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR');
   const toK=x=>x.currency==='KRW'?x.amount:x.currency==='JPY'&&FX?x.amount*FX:0;
-  const D={};const day=k=>D[k]||(D[k]={card:[],buy:[]});
+  const D={};const day=k=>D[k]||(D[k]={card:[],buy:[],rep:[]});
   c.items.forEach(x=>day(x.date).card.push(x));
   b.months.filter(x=>x.month===mon).forEach(x=>x.items.forEach(i=>day(i.date).buy.push(i)));
+  (b.repays||[]).filter(x=>x.date.startsWith(mon)).forEach(i=>day(i.date).rep.push(i));
+  const rt=k=>(D[k]?D[k].rep:[]).reduce((s,x)=>s+x.amount,0);
   const ct=k=>(D[k]?D[k].card:[]).reduce((s,x)=>s+toK(x),0),bt=k=>(D[k]?D[k].buy:[]).reduce((s,x)=>s+x.amount,0);
   const allM=[...new Set([...c.months,...b.months.map(x=>x.month)])].sort().reverse();
   const i=allM.indexOf(mon),prev=allM[i+1],next=allM[i-1];
   let cells='';for(let k=0;k<first;k++)cells+='<div class="cd e"></div>';
   const today=new Date(),tk=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
-  for(let d=1;d<=days;d++){const k=`${mon}-${String(d).padStart(2,'0')}`,a=ct(k),q=bt(k),w=(first+d-1)%7;
-    cells+=`<button class="cd${k===tk?' td':''}${a||q?' has':''}" data-d="${k}"><span class="n${w===0?' su':w===6?' sa':''}">${d}</span>${a?`<span class="c1">${wonS(a)}</span>`:''}${q?`<span class="c2">${wonS(q)}</span>`:''}</button>`}
+  for(let d=1;d<=days;d++){const k=`${mon}-${String(d).padStart(2,'0')}`,a=ct(k),q=bt(k),g=rt(k),w=(first+d-1)%7;
+    cells+=`<button class="cd${k===tk?' td':''}${a||q||g?' has':''}" data-d="${k}"><span class="n${w===0?' su':w===6?' sa':''}">${d}</span>${a?`<span class="c1">${wonS(a)}</span>`:''}${q?`<span class="c2">${wonS(q)}</span>`:''}${g?`<span class="c3">+${wonS(g)}</span>`:''}</button>`}
   const mc=c.items.reduce((s,x)=>s+toK(x),0),mb=b.months.filter(x=>x.month===mon).reduce((s,x)=>s+x.total,0),jp=c.items.some(x=>x.currency==='JPY');
   v.innerHTML=`${cardTabs('cal')}<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
-   <div class="leg"><span><i class="d1"></i>카드 문자 ${jp?'≈ ':''}${wonS(mc)}원</span><span><i class="d2"></i>현금 지출 ${wonS(mb)}원</span></div>
+   <div class="leg"><span><i class="d1"></i>카드 문자 ${jp?'≈ ':''}${wonS(mc)}원</span><span><i class="d2"></i>현금 지출 ${wonS(mb)}원</span>${(b.repays||[]).some(x=>x.date.startsWith(mon))?`<span><i class="d3"></i>갚음 ${wonS((b.repays||[]).filter(x=>x.date.startsWith(mon)).reduce((s,x)=>s+x.amount,0))}원</span>`:''}</div>
    <div class="cal">${['일','월','화','수','목','금','토'].map((w,k)=>`<div class="wd${k===0?' su':k===6?' sa':''}">${w}</div>`).join('')}${cells}</div>
-   <p class="small mut" style="margin:8px 0 0">칸 숫자는 원 단위${jp?'(엔화는 오늘 환율로 어림)':''}. 날짜를 누르면 그날 내역이 보여요. 엑셀에서 옮긴 지난 구매는 날짜가 없어 그 달 1일에 있어요.</p></section>
+   <p class="small mut" style="margin:8px 0 0">초록 + 는 갚은 돈. 칸 숫자는 원 단위${jp?'(엔화는 오늘 환율로 어림)':''}. 날짜를 누르면 그날 내역이 보여요. 엑셀에서 옮긴 지난 구매는 날짜가 없어 그 달 1일에 있어요.</p></section>
    <section class="card" id="cdl"><div class="empty">날짜를 눌러 보세요.</div></section>`;
-  const show=k=>{const x=D[k]||{card:[],buy:[]},dd=new Date(k+'T12:00:00');v.querySelectorAll('.cd.sel').forEach(e=>e.classList.remove('sel'));const el=v.querySelector(`[data-d="${k}"]`);if(el)el.classList.add('sel');
-    $('#cdl').innerHTML=`<h2>${md2(dd)}</h2>${x.card.length?`<h3 class="small mut" style="margin:6px 0 2px">카드 문자</h3>${x.card.map(t=>`<div class="tx${t.cancel?' cancel':''}"><time>${E(t.time)}</time><span class="m">${E(t.merchant)}</span><span class="a">${sgn(t.amount,t.currency)}${krw(t.amount,t.currency)}</span></div>`).join('')}`:''}${x.buy.length?`<h3 class="small mut" style="margin:10px 0 2px">현금 지출</h3>${x.buy.map(t=>`<div class="tx${t.amount<0?' cancel':''}"><time></time><span class="m">${E(t.item)}</span><span class="a">${(t.amount<0?'−':'')+Math.abs(t.amount).toLocaleString('ko-KR')}원</span></div>`).join('')}`:''}${!x.card.length&&!x.buy.length?'<div class="empty">이날은 지출이 없어요.</div>':''}`};
+  const show=k=>{const x=D[k]||{card:[],buy:[],rep:[]},dd=new Date(k+'T12:00:00');v.querySelectorAll('.cd.sel').forEach(e=>e.classList.remove('sel'));const el=v.querySelector(`[data-d="${k}"]`);if(el)el.classList.add('sel');
+    $('#cdl').innerHTML=`<h2>${md2(dd)}</h2>${x.card.length?`<h3 class="small mut" style="margin:6px 0 2px">카드 문자</h3>${x.card.map(t=>`<div class="tx${t.cancel?' cancel':''}"><time>${E(t.time)}</time><span class="m">${E(t.merchant)}</span><span class="a">${sgn(t.amount,t.currency)}${krw(t.amount,t.currency)}</span></div>`).join('')}`:''}${x.buy.length?`<h3 class="small mut" style="margin:10px 0 2px">현금 지출</h3>${x.buy.map(t=>`<div class="tx${t.amount<0?' cancel':''}"><time></time><span class="m">${E(t.item)}</span><span class="a">${(t.amount<0?'−':'')+Math.abs(t.amount).toLocaleString('ko-KR')}원</span></div>`).join('')}`:''}${x.rep.length?`<h3 class="small mut" style="margin:10px 0 2px">갚은 돈</h3>${x.rep.map(t=>`<div class="tx"><time></time><span class="m">${E(t.target==='card'?'카드 갚음':'현금 지출 갚음')}${t.item&&!/^현금 지출 갚음$|^카드 갚음$/.test(t.item)?` · ${E(t.item)}`:''}</span><span class="a rp">+${Math.abs(t.amount).toLocaleString('ko-KR')}원</span></div>`).join('')}`:''}${!x.card.length&&!x.buy.length&&!x.rep.length?'<div class="empty">이날은 지출이 없어요.</div>':''}`};
   v.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>show(e.dataset.d));
   v.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>location.hash='card/cal/'+e.dataset.m);
   if(D[tk])show(tk);bindCardTabs();
