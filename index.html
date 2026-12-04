@@ -11,10 +11,10 @@ main{max-width:880px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-i
 header.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 0 14px}
 .brand{font-weight:750;font-size:19px;letter-spacing:-.02em}.brand small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
 .quiet{background:none;border:0;color:var(--mut);font-size:13px;padding:8px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-nav.tabs button{background:none;border:0;padding:6px 0 4px;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;border-radius:10px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);background:var(--card);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav.tabs button{background:none;border:0;padding:6px 0 4px;font-size:11px;letter-spacing:-.02em;white-space:nowrap;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;border-radius:10px}
 nav.tabs button svg{width:22px;height:22px}nav.tabs button[aria-current=page]{color:var(--acc);font-weight:700}
-@media (min-width:760px){nav.tabs{position:sticky;top:0;bottom:auto;max-width:880px;margin:0 auto;border:1px solid var(--line);border-radius:14px;padding:4px;grid-template-columns:repeat(5,auto);justify-content:start;gap:4px;top:8px}
+@media (min-width:760px){nav.tabs{position:sticky;top:0;bottom:auto;max-width:880px;margin:0 auto;border:1px solid var(--line);border-radius:14px;padding:4px;grid-template-columns:repeat(6,auto);justify-content:start;gap:4px;top:8px}
 nav.tabs button{flex-direction:row;font-size:14px;padding:8px 14px;min-height:40px}nav.tabs button[aria-current=page]{background:var(--acc2)}nav.tabs button svg{width:18px;height:18px}
 main{padding-bottom:40px}}
 .navwrap{max-width:880px;margin:0 auto;padding:0 16px}
@@ -80,6 +80,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .lg1,.lg2{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle}.lg1{background:var(--acc)}.lg2{background:color-mix(in srgb,var(--acc) 35%,var(--bg));margin-left:4px}
 .crow{padding:10px 0;border-top:1px solid var(--line)}.crow:first-of-type{border-top:0}.crow .ch{display:flex;justify-content:space-between;gap:8px;font-weight:650;font-size:14.5px}.crow .ch span:last-child{font-variant-numeric:tabular-nums}
 .crow small{font-size:12px;color:var(--mut)}.crow.sub{padding-left:14px}.crow.sub .ch{font-weight:500;font-size:13.5px}.crow.sub .cbar{height:6px}
+.need .nrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}.need .nrow:first-of-type{border-top:0}.need .nrow strong{color:var(--acc);font-size:17px;font-variant-numeric:tabular-nums}.need .tot2{border-top:2px solid var(--ink);font-weight:700}
 .tot strong{word-break:keep-all;font-size:clamp(19px,6vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
@@ -102,6 +103,7 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 <button data-tab="up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>녹음 올리기</button>
 <button data-tab="sum"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h11M4 10h16M4 15h16M4 20h9"/></svg>요약 보기</button>
 <button data-tab="tt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>시간표</button>
+<button data-tab="cr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9 12 4 2 9l10 5 10-5z"/><path d="M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5"/></svg>학점</button>
 <button data-tab="nt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg>공지</button>
 <button data-tab="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>카드지출</button>
 </nav></div>
@@ -143,7 +145,7 @@ function route(){
   const t=['up','sum','tt','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
-  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():arg&&arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg)})[t]();
+  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>arg==='credits'?(location.hash='cr'):viewTT(arg),cr:viewCredits,nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():arg&&arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg)})[t]();
 }
 function stopPoll(){if(pollT){clearTimeout(pollT);pollT=null}}
 function fail(e){$('#view').innerHTML=`<div class="err" role="alert">${E(e.message)}</div>`}
@@ -263,22 +265,29 @@ async function viewLecture(id){
 }
 
 /* ---------- 시간표 ---------- */
-async function viewTT(term){
+async function viewCredits(){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
-  let t;try{t=await api('/timetable'+(term&&term!=='current'?'?t='+encodeURIComponent(term):''))}catch(e){return fail(e)}
-  const tabs=`<div class="chips terms" id="ttc">${((t.key==='credits'?t.terms_nav:t.terms)||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
-  const bindT=()=>v.querySelectorAll('#ttc [data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t==='current'?'tt':'tt/'+b.dataset.t);
-  if(t.key==='credits'){
+  let t;try{t=await api('/timetable?t=credits')}catch(e){return fail(e)}
     const f=n=>n==null?'-':(+n%1?(+n).toFixed(1):String(+n));const pct=Math.round((t.earned||0)/(t.required||1)*100),pip=Math.round(((t.earned||0)+(t.in_progress||0))/(t.required||1)*100);
     const bar=(e,i,r)=>`<div class="cbar"><i style="width:${Math.min(100,e/(r||1)*100)}%"></i><b style="width:${Math.min(100-Math.min(100,e/(r||1)*100),i/(r||1)*100)}%"></b></div>`;
     const tops=t.categories.filter(c=>!c.parent),kids=p=>t.categories.filter(c=>c.parent===p);
     const row=(c,sub)=>`<div class="crow${sub?' sub':''}"><div class="ch"><span>${E(c.ko)}</span><span>${c.required!=null?`${f(c.earned)}${c.in_progress?`+${f(c.in_progress)}`:''} / ${f(c.required)}`:`${f(c.earned)}${c.in_progress?`+${f(c.in_progress)}`:''}`}</span></div>${c.required!=null?bar(c.earned,c.in_progress,c.required):''}${c.required!=null?`<small>${c.left_after>0?`이번 학기 다 따도 <b>${f(c.left_after)}학점</b> 남음`:c.left>0?'이번 학기 다 따면 채워짐':'다 채움 ✓'}</small>`:''}</div>`;
-    v.innerHTML=`${tabs}<section class="card"><h2>학점 관리<small>${t.as_of?E(dt(t.as_of))+' 기준':''}</small></h2>
+
+    const leaf=[];tops.forEach(c=>{const k=kids(c.key);if(k.length)k.forEach(x=>{if(x.required!=null&&x.left_after>0)leaf.push({...x,pk:c.ko})});else if(c.required!=null&&c.left_after>0)leaf.push(c)});
+    const needHtml=`<section class="card need"><h2>앞으로 더 들어야 할 것<small>이번 학기 다 땄다고 보고</small></h2>${leaf.length?leaf.map(x=>`<div class="nrow"><span><b>${E(x.ko)}</b>${x.pk?` <span class="mut small">${E(x.pk)}</span>`:''}</span><strong>${f(x.left_after)}학점</strong></div>`).join(''):'<div class="empty">더 들을 게 없어요 🎉</div>'}
+     <div class="nrow tot2"><span>합계</span><strong>${f(t.left_after)}학점</strong></div>${leaf.some(x=>x.left_after>0&&x.left>x.left_after)?'':''}</section>`;
+    v.innerHTML=`${needHtml}<section class="card"><h2>전체 현황<small>${t.as_of?E(dt(t.as_of))+' 기준':''}</small></h2>
      <div class="tot"><div><span>졸업까지 필요</span><strong>${f(t.required)}학점</strong></div><div><span>이수</span><strong>${f(t.earned)}학점</strong></div><div><span>이번 학기 듣는 중</span><strong>${f(t.in_progress)}학점</strong></div><div><span>이번 학기 다 따면 남는 학점</span><strong>${f(t.left_after)}학점</strong></div></div>
      ${bar(t.earned||0,t.in_progress||0,t.required)}<p class="small mut" style="margin:6px 0 0"><span class="lg1"></span>이수 ${pct}% · <span class="lg2"></span>이번 학기까지 ${pip}%</p></section>
      <section class="card"><h2>구분별<small>이수+듣는 중 / 필요</small></h2>${tops.map(c=>row(c,false)+kids(c.key).map(k=>row(k,true)).join('')).join('')}</section>
      <section class="card"><h2>학기별 이수 학점</h2>${t.terms.map(x=>`<div class="tx"><time></time><span class="m">${E(x.name)}</span><span class="a">${f(x.earned)}학점</span></div>`).join('')}<div class="tx"><time></time><span class="m"><b>${E((t.terms_nav||[])[0]?.name||'이번 학기')} (듣는 중)</b></span><span class="a">${f(t.in_progress)}학점</span></div>
-     <p class="small mut" style="margin:10px 0 0">성적은 넣지 않았어요. 학교 이캠퍼스 학점 표 기준이고 매일 저녁 새로 읽어요.</p></section>`;bindT();return}
+     <p class="small mut" style="margin:10px 0 0">성적은 넣지 않았어요. 학교 이캠퍼스 학점 표 기준이고 매일 저녁 새로 읽어요.</p></section>`;
+}
+async function viewTT(term){
+  const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
+  let t;try{t=await api('/timetable'+(term&&term!=='current'?'?t='+encodeURIComponent(term):''))}catch(e){return fail(e)}
+  const tabs=`<div class="chips terms" id="ttc">${(t.terms||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
+  const bindT=()=>v.querySelectorAll('#ttc [data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t==='current'?'tt':'tt/'+b.dataset.t);
   if(t.courses){v.innerHTML=`${tabs}<section class="card"><h2>${E(t.name)}<small>들은 과목 ${t.courses.length}개</small></h2>
     ${t.courses.length?`<ul class="list">${t.courses.map(c=>`<li><span><b>${E(c.ja)}</b> <span class="mut small">${E(c.teacher)}${c.credits?` · ${E(c.credits)}학점`:''}</span></span></li>`).join('')}</ul>`:'<div class="empty">이 학기 과목 기록이 없어요.</div>'}
     <p class="small mut" style="margin:10px 0 0">지난 학기는 요일·교시 기록이 남아 있지 않아 과목 목록만 보여요.</p></section>`;bindT();return}
