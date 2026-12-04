@@ -142,7 +142,7 @@ window.addEventListener('hashchange',route);
 function start(){$('#loginView').hidden=true;$('#appView').hidden=false;route()}
 function route(){
   stopPoll();const h=(location.hash||'#up').slice(1);const [tab,arg]=[h.split('/')[0],decodeURIComponent(h.split('/').slice(1).join('/'))];
-  const t=['up','sum','tt','nt','card'].includes(tab)?tab:'up';
+  const t=['up','sum','tt','cr','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
   ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>arg==='credits'?(location.hash='cr'):viewTT(arg),cr:viewCredits,nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():arg&&arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg)})[t]();
