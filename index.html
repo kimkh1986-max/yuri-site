@@ -145,7 +145,7 @@ function route(){
   const t=['up','sum','tt','cr','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
-  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>arg==='credits'?(location.hash='cr'):viewTT(arg),cr:viewCredits,nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():arg&&arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg)})[t]();
+  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>arg==='credits'?(location.hash='cr'):viewTT(arg),cr:viewCredits,nt:viewNT,card:()=>!arg||arg==='sum'?viewSumAll():arg==='buy'?viewBuy():arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg==='card'?'':arg)})[t]();
 }
 function stopPoll(){if(pollT){clearTimeout(pollT);pollT=null}}
 function fail(e){$('#view').innerHTML=`<div class="err" role="alert">${E(e.message)}</div>`}
@@ -335,7 +335,7 @@ const krwSum=ts=>{if(!ts.some(t=>t.currency==='JPY')||!FX)return null;return ts.
 const allKrw=ts=>{const v=krwSum(ts);if(v==null)return'';return `<small class="krw">${ts.some(t=>t.currency==='KRW'&&t.net_amount)?'원화로 합치면 ':''}≈ ${v.toLocaleString('ko-KR')}원</small>`};
 const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
 const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="sum" aria-pressed="${on==='sum'}">합쳐 보기</button><button class="chip" data-k="cal" aria-pressed="${on==='cal'}">달력</button><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 지출</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">현금 지출</button></div>`;
-const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash=b.dataset.k==='card'?'card':'card/'+b.dataset.k);
+const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash='card/'+b.dataset.k);
 /* 12-04: 카드 쓴 돈 = 엑셀 월 청구액(원화). 청구액이 없는 달은 문자 기준 참고값(est)만 따로 — 남은 돈에 안 더함 */
 function cardDebt(cAll,pb){
   const billed={};(pb.card_bills||[]).forEach(b=>billed[b.month]=(billed[b.month]||0)+b.amount);
