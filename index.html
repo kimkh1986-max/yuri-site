@@ -266,8 +266,7 @@ async function viewLecture(id){
 async function viewTT(term){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
   let t;try{t=await api('/timetable'+(term&&term!=='current'?'?t='+encodeURIComponent(term):''))}catch(e){return fail(e)}
-  if(t.key==='credits')t.terms=t.terms_nav;
-  const tabs=`<div class="chips terms" id="ttc">${(t.terms||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
+  const tabs=`<div class="chips terms" id="ttc">${((t.key==='credits'?t.terms_nav:t.terms)||[]).map(x=>`<button class="chip" data-t="${E(x.key)}" aria-pressed="${x.key===(t.key||'current')}">${E(x.name)}</button>`).join('')}</div>`;
   const bindT=()=>v.querySelectorAll('#ttc [data-t]').forEach(b=>b.onclick=()=>location.hash=b.dataset.t==='current'?'tt':'tt/'+b.dataset.t);
   if(t.key==='credits'){
     const f=n=>n==null?'-':(+n%1?(+n).toFixed(1):String(+n));const pct=Math.round((t.earned||0)/(t.required||1)*100),pip=Math.round(((t.earned||0)+(t.in_progress||0))/(t.required||1)*100);
