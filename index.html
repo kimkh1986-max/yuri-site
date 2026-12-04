@@ -364,7 +364,7 @@ async function viewCal(m){
   let cells='';for(let k=0;k<first;k++)cells+='<div class="cd e"></div>';
   const today=new Date(),tk=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   for(let d=1;d<=days;d++){const k=`${mon}-${String(d).padStart(2,'0')}`,a=ct(k),q=bt(k),g=rt(k),w=(first+d-1)%7;
-    cells+=`<button class="cd${k===tk?' td':''}${a||q||g?' has':''}" data-d="${k}"><span class="n${w===0?' su':w===6?' sa':''}">${d}</span>${a?`<span class="c1">${wonS(a)}</span>`:''}${q?`<span class="c2">${wonS(q)}</span>`:''}${g?`<span class="c3">+${wonS(g)}</span>`:''}</button>`}
+    cells+=`<button class="cd${k===tk?' td':''}${a||q||g?' has':''}" data-d="${k}"><span class="n${w===0?' su':w===6?' sa':''}">${d}</span>${a?`<span class="c1">${wonS(a)}</span>`:''}${q?`<span class="c2">${wonS(q)}</span>`:''}${g?`<span class="c3">+${g>=10000?(Math.round(g/1000)/10).toLocaleString('ko-KR')+'만':wonS(g)}</span>`:''}</button>`}
   const mc=c.items.reduce((s,x)=>s+toK(x),0),mb=b.months.filter(x=>x.month===mon).reduce((s,x)=>s+x.total,0),jp=c.items.some(x=>x.currency==='JPY');
   v.innerHTML=`${cardTabs('cal')}<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
    <div class="leg"><span><i class="d1"></i>카드 문자 ${jp?'≈ ':''}${wonS(mc)}원</span><span><i class="d2"></i>현금 지출 ${wonS(mb)}원</span>${(b.repays||[]).some(x=>x.date.startsWith(mon))?`<span><i class="d3"></i>갚음 ${wonS((b.repays||[]).filter(x=>x.date.startsWith(mon)).reduce((s,x)=>s+x.amount,0))}원</span>`:''}</div>
