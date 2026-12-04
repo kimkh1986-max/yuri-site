@@ -71,7 +71,12 @@ ul.list{list-style:none;margin:0;padding:0}ul.list>li{padding:12px 0;border-top:
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.tot div{background:var(--acc2);border-radius:14px;padding:12px 14px}.tot span{display:block;font-size:12.5px;color:var(--mut)}.krw{display:block;font-size:12px;font-weight:500;color:var(--mut);letter-spacing:0}.tot .krw{font-size:14px;margin-top:2px}
 .msel{font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--card);color:inherit;min-height:44px;max-width:60%}
 .mrow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:11px 2px;font:inherit;color:inherit;text-align:left}.mrow:first-of-type{border-top:0}.mrow .a{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}.mrow .a .krw{font-weight:500}
-.tot .sum{grid-column:1/-1;background:var(--bg)!important}.tot strong{word-break:keep-all;font-size:clamp(19px,6vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.tot .sum{grid-column:1/-1;background:var(--bg)!important}.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:0 0 10px}.leg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}.d1,.cd .c1{--k:var(--acc)}.leg .d1{background:var(--acc)}.leg .d2{background:#d97706}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.cal .wd{text-align:center;font-size:11.5px;color:var(--mut);padding:2px 0}.cal .su{color:#d14343}.cal .sa{color:#3b6fd1}
+.cd{display:flex;flex-direction:column;align-items:stretch;min-height:58px;border:1px solid var(--line);border-radius:9px;background:var(--card);padding:3px 2px;font:inherit;color:inherit;text-align:right;gap:1px;overflow:hidden}.cd.e{border:0;background:none}
+.cd .n{font-size:11.5px;text-align:left;padding-left:2px;font-weight:600}.cd .c1,.cd .c2{font-size:9.5px;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.03em}.cd .c1{color:var(--acc);font-weight:650}.cd .c2{color:#d97706;font-weight:650}
+.cd.td{border-color:var(--acc)}.cd.sel{background:var(--acc2);border-color:var(--acc)}.cd.has{background:color-mix(in srgb,var(--acc2) 45%,var(--card))}
+.tot strong{word-break:keep-all;font-size:clamp(19px,6vw,24px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .day h3{font-size:13.5px;color:var(--mut);margin:16px 0 4px;display:flex;justify-content:space-between;font-weight:650}
 .tx{display:grid;grid-template-columns:44px 1fr auto;gap:8px;padding:9px 0;border-top:1px solid var(--line);align-items:baseline}.tx:first-of-type{border-top:0}
 .tx time{font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums}.tx .m{overflow-wrap:anywhere;font-size:14px}.tx .a{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
@@ -134,7 +139,7 @@ function route(){
   const t=['up','sum','tt','nt','card'].includes(tab)?tab:'up';
   document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo(0,0);
-  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():viewCard(arg)})[t]();
+  ({up:viewUp,sum:arg?()=>viewLecture(arg):viewSum,tt:()=>viewTT(arg),nt:viewNT,card:()=>arg==='buy'?viewBuy():arg==='sum'?viewSumAll():arg&&arg.startsWith('cal')?viewCal(arg.slice(4)):viewCard(arg)})[t]();
 }
 function stopPoll(){if(pollT){clearTimeout(pollT);pollT=null}}
 function fail(e){$('#view').innerHTML=`<div class="err" role="alert">${E(e.message)}</div>`}
@@ -305,7 +310,7 @@ const cur2=c=>c==='JPY'?'엔화 결제':c==='KRW'?'원화 결제':c;
 const krwSum=ts=>{if(!ts.some(t=>t.currency==='JPY')||!FX)return null;return ts.reduce((s,t)=>s+(t.currency==='JPY'?Math.round(t.net_amount*FX/10)*10:t.currency==='KRW'?t.net_amount:0),0)};
 const allKrw=ts=>{const v=krwSum(ts);if(v==null)return'';return `<small class="krw">${ts.some(t=>t.currency==='KRW'&&t.net_amount)?'원화로 합치면 ':''}≈ ${v.toLocaleString('ko-KR')}원</small>`};
 const monSel=(months,sel)=>`<select id="msel" class="msel" aria-label="달 고르기"><option value="all"${sel==='all'?' selected':''}>전체 기간</option>${months.map(x=>`<option value="${x}"${x===sel?' selected':''}>${x.slice(0,4)}년 ${+x.slice(5)}월</option>`).join('')}</select>`;
-const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="sum" aria-pressed="${on==='sum'}">합쳐 보기</button><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 (문자 자동)</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">부탁 구매</button></div>`;
+const cardTabs=on=>`<div class="chips" id="cdt"><button class="chip" data-k="sum" aria-pressed="${on==='sum'}">합쳐 보기</button><button class="chip" data-k="cal" aria-pressed="${on==='cal'}">달력</button><button class="chip" data-k="card" aria-pressed="${on==='card'}">카드 (문자 자동)</button><button class="chip" data-k="buy" aria-pressed="${on==='buy'}">부탁 구매</button></div>`;
 const bindCardTabs=()=>document.querySelectorAll('#cdt [data-k]').forEach(b=>b.onclick=()=>location.hash=b.dataset.k==='card'?'card':'card/'+b.dataset.k);
 /* 12-04: 카드 쓴 돈 = 엑셀 월 청구액(원화). 청구액이 없는 달은 문자 기준 참고값(est)만 따로 — 남은 돈에 안 더함 */
 function cardDebt(cAll,pb){
@@ -315,6 +320,36 @@ function cardDebt(cAll,pb){
   const bill=Object.values(billed).reduce((a,b)=>a+b,0),estSum=est.reduce((a,b)=>a+b.amount,0);
   // 12-04 사용자: 엑셀 금액이 맞음(카드 문자엔 지원분도 섞임) → 남은 돈은 청구액만으로, 정리 전 달은 참고로만
   return {billed,bill,est,estSum,spent:bill,approx:false,repaid:pb.repaid_card||0,left:bill-(pb.repaid_card||0)};
+}
+/* 12-04 사용자: 달력으로도, 카드 문자 + 부탁 구매 합쳐서 */
+async function viewCal(m){
+  const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
+  let c,b;try{[c,b]=await Promise.all([api('/card'+(m?'?m='+encodeURIComponent(m):'')),api('/purchases')])}catch(e){return fail(e)}
+  FX=c.fx?c.fx.rate:null;
+  const mon=c.month,[y,mo]=mon.split('-').map(Number),days=new Date(y,mo,0).getDate(),first=new Date(y,mo-1,1).getDay();
+  const wonS=n=>(n<0?'−':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR');
+  const toK=x=>x.currency==='KRW'?x.amount:x.currency==='JPY'&&FX?x.amount*FX:0;
+  const D={};const day=k=>D[k]||(D[k]={card:[],buy:[]});
+  c.items.forEach(x=>day(x.date).card.push(x));
+  b.months.filter(x=>x.month===mon).forEach(x=>x.items.forEach(i=>day(i.date).buy.push(i)));
+  const ct=k=>(D[k]?D[k].card:[]).reduce((s,x)=>s+toK(x),0),bt=k=>(D[k]?D[k].buy:[]).reduce((s,x)=>s+x.amount,0);
+  const allM=[...new Set([...c.months,...b.months.map(x=>x.month)])].sort().reverse();
+  const i=allM.indexOf(mon),prev=allM[i+1],next=allM[i-1];
+  let cells='';for(let k=0;k<first;k++)cells+='<div class="cd e"></div>';
+  const today=new Date(),tk=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  for(let d=1;d<=days;d++){const k=`${mon}-${String(d).padStart(2,'0')}`,a=ct(k),q=bt(k),w=(first+d-1)%7;
+    cells+=`<button class="cd${k===tk?' td':''}${a||q?' has':''}" data-d="${k}"><span class="n${w===0?' su':w===6?' sa':''}">${d}</span>${a?`<span class="c1">${wonS(a)}</span>`:''}${q?`<span class="c2">${wonS(q)}</span>`:''}</button>`}
+  const mc=c.items.reduce((s,x)=>s+toK(x),0),mb=b.months.filter(x=>x.month===mon).reduce((s,x)=>s+x.total,0),jp=c.items.some(x=>x.currency==='JPY');
+  v.innerHTML=`${cardTabs('cal')}<section class="card"><div class="mon"><button ${prev?`data-m="${prev}"`:'disabled'} aria-label="이전 달">‹</button><b>${y}년 ${mo}월</b><button ${next?`data-m="${next}"`:'disabled'} aria-label="다음 달">›</button></div>
+   <div class="leg"><span><i class="d1"></i>카드 문자 ${jp?'≈ ':''}${wonS(mc)}원</span><span><i class="d2"></i>부탁 구매 ${wonS(mb)}원</span></div>
+   <div class="cal">${['일','월','화','수','목','금','토'].map((w,k)=>`<div class="wd${k===0?' su':k===6?' sa':''}">${w}</div>`).join('')}${cells}</div>
+   <p class="small mut" style="margin:8px 0 0">칸 숫자는 원 단위${jp?'(엔화는 오늘 환율로 어림)':''}. 날짜를 누르면 그날 내역이 보여요. 엑셀에서 옮긴 지난 구매는 날짜가 없어 그 달 1일에 있어요.</p></section>
+   <section class="card" id="cdl"><div class="empty">날짜를 눌러 보세요.</div></section>`;
+  const show=k=>{const x=D[k]||{card:[],buy:[]},dd=new Date(k+'T12:00:00');v.querySelectorAll('.cd.sel').forEach(e=>e.classList.remove('sel'));const el=v.querySelector(`[data-d="${k}"]`);if(el)el.classList.add('sel');
+    $('#cdl').innerHTML=`<h2>${md2(dd)}</h2>${x.card.length?`<h3 class="small mut" style="margin:6px 0 2px">카드 문자</h3>${x.card.map(t=>`<div class="tx${t.cancel?' cancel':''}"><time>${E(t.time)}</time><span class="m">${E(t.merchant)}</span><span class="a">${sgn(t.amount,t.currency)}${krw(t.amount,t.currency)}</span></div>`).join('')}`:''}${x.buy.length?`<h3 class="small mut" style="margin:10px 0 2px">부탁 구매</h3>${x.buy.map(t=>`<div class="tx${t.amount<0?' cancel':''}"><time></time><span class="m">${E(t.item)}</span><span class="a">${(t.amount<0?'−':'')+Math.abs(t.amount).toLocaleString('ko-KR')}원</span></div>`).join('')}`:''}${!x.card.length&&!x.buy.length?'<div class="empty">이날은 지출이 없어요.</div>':''}`};
+  v.querySelectorAll('[data-d]').forEach(e=>e.onclick=()=>show(e.dataset.d));
+  v.querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>location.hash='card/cal/'+e.dataset.m);
+  if(D[tk])show(tk);bindCardTabs();
 }
 async function viewSumAll(){
   const v=$('#view');v.innerHTML='<div class="empty">불러오는 중…</div>';
